@@ -6,39 +6,41 @@ Negashock; Condemn, Scarlet Rain, Divine Punishment, Soul of Oblivion), his own 
 
 ## Install
 
-You need the game installed with the recomp's setup wizard (release **v0.1.8 or newer**) and Python **3.11 or newer**.
+You need the game from release **v0.1.34 or newer**. Nothing to run:
 
-1. Download `DissidiaChaos-<version>.zip` from the [Releases](https://github.com/schindlershadow/dissidia-chaos/releases) page and unzip it.
-2. Run `install.bat` (Windows) or `./install.sh` (Linux). It finds your game folder (`~/Games/Dissidia012` by default) or asks for it.
-   The first run downloads about 60 MB of Python packages for the game's tools, and three menu pictures.
-3. Start the game. Chaos is the last tile of the third row on the Quick Battle character select.
+1. Download `DissidiaChaos-<version>.zip` from the [Releases](https://github.com/schindlershadow/dissidia-chaos/releases) page. Don't unzip it.
+2. In the game: *Settings > Mods > Install Mod (.zip)*, pick the zip.
+3. Start the game again. Chaos is on the Quick Battle character select, after the retail characters.
 
-To remove him again: `install.bat --uninstall` / `./install.sh --uninstall`. Other mods in your game's `mods` folder are left alone, and
-running the installer again just updates Chaos.
+*Settings > Mods* has a row for him: turn it off to take him out (next start), or delete the `mods/chaos` folder. Installing a newer zip
+updates him in place. He works together with other character mods: the game gives each added character its own slot at start.
 
-**Multiplayer:** both players need Chaos installed (nothing in the game checks that; a player without him has no character 35 and the
-match will desync or fail to load). Everyone in the match must also have the same game version.
+**Multiplayer:** both players need Chaos installed and on (nothing in the game checks that; a player without him has no Chaos and the
+match will desync or fail to load), and the same game version and character mods.
 
-Options: `--game DIR` (the install folder, the one with `disc0/`), `--no-download` (skip the menu pictures; Feral Chaos's are used),
-`--art DIR` (your own `chaos_head.png`, `chaos_full.png`, `chaos_logo.png`).
-
-## What is in it, and what is not
-
-This package holds **no Square Enix files**: no models, voices, move files or pictures. The installer reads the boss' model, costume data,
-voice bank and move set from your own game (`disc0/`), changes what needs changing and writes the result into the game's `mods` folder.
-The menu pictures (character select tile, slide-in, logo) are fan wiki artwork that is downloaded when you install.
+## What is in it
 
 - Body, voice and moves are the boss' third form, the most complete of the three. `tools/make_objx.py` gives Demonsdance's slot an
   animation, clears boss-phase tags on Earthcrusher's steps and lowers `KICK_2` (The Fall) from 30 to 16. Demonsdance and the Utter Chaos
   pieces are left out.
 - `tools/make_hud.py` frames his portrait as a compact HUD cut-out that clears the HP bar and the EX gauge.
+- The menu pictures (character select tile, slide-in, logo) are Feral Chaos's.
 - Known gaps: **EX Burst** (the boss has none; untested), victory pose and camera, alternate costumes are the same body.
   Details and measurements: [docs/chaos.md](docs/chaos.md).
 
-## For developers
+The mod folder is in the recomp's installed-mod format (`mod.json` + `install/`, with a slot-less roster line, `menu_add/` and
+`abilities.add`): see [docs/chaos.md](docs/chaos.md).
 
-`build.sh` builds the same thing from a source checkout of the recomp (`DISSIDIA_REPO`, `WORK`, `MODS`, `ART`), `run.sh` starts the game with
-the settings used while testing. `package.py` makes the release zip. The installer uses the game's own `tools/` (`new_character.py`,
-`roster_mainbin.py` with the `set_cmd` ability option, `charmod_objx.py`, `gim_encode.py`, `package_extract.py`).
+## Making a release (maintainer)
 
-MIT licensed (scripts and text only; see `LICENSE`).
+```
+./package.py --game ~/Games/Dissidia012
+```
+
+builds Chaos from your own game (`disc0/` and the game's `tools/`, v0.1.34 or newer; `--tools DIR` for a source checkout's
+`games/dissidia/tools`) and writes `dist/chaos/` and `dist/DissidiaChaos-<version>.zip` (+ `.sha256`). `--into DIR` also puts the folder
+into a mods folder to test it, `--art DIR` uses your own `chaos_head.png`, `chaos_full.png`, `chaos_logo.png` for the menus.
+`run.sh` starts the game with the settings used while testing.
+
+The zip contains files built from the game disc (the boss' model, costume data, voice bank and move set, changed). The scripts and
+text in this repository are MIT licensed (see `LICENSE`).

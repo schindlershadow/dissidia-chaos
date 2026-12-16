@@ -1,7 +1,7 @@
 # Playable Chaos (normal Chaos, the final boss)
 
 Normal Chaos (`org200`) is a boss in retail: three objects (`P_ORG200_NORMAL` / `_HARD` / `_S_HARD`, object type 6) that are only
-ever opponents. This documents how he is made playable as an extra roster character (slot 35, code `chs100`, scaffolded with
+ever opponents. This documents how he is made playable as an extra roster character (code `chs100`, charId given by the game at start, scaffolded with
 `new_character.py --like org210`, so the roster / ability / menu plumbing is Feral Chaos's).
 
 ## What the retail files give
@@ -21,7 +21,7 @@ ever opponents. This documents how he is made playable as an extra roster charac
 
 ## The kit
 
-`extra_abilities.json` (`<mods>/`, key `chs100`) points the cloned Feral Chaos ability records at Chaos's commands
+`extra_abilities.json` (key `chs100`, used by the build; the mod folder carries the result as `install/abilities.add`) points the cloned Feral Chaos ability records at Chaos's commands
 (`set_cmd`, added to `roster_mainbin.py`) and adds one with `copy`.
 
 | Ability | Command | Notes |
@@ -40,16 +40,29 @@ Utter Chaos, teleports the fighter 30-90 m). Hits: `KICK_2` 30 -> 16 (everything
 The move names are from the Final Fantasy Wiki move list matched against the animation data (hit names `CLAW`, `FANG`, `KICK`, projectile
 counts); Divine Punishment / Soul of Oblivion are the least certain.
 
-## How the installer works (`install_chaos.py`)
+## How the mod folder is made (`package.py`)
 
-It reads the boss' model / costume file / voice bank / move file / portrait from `<game>/disc0`, patches the move file and portrait
-(`tools/make_objx.py`, `tools/make_hud.py`), runs the game's own `tools/new_character.py` into `<game>/mods` (slot 35, `chs100`, like
-Feral Chaos for the menu plumbing), then swaps in the boss' costume data, voice bank (`voice_p_chs100_s_hard.scd`), face strip, banner and
-talk portraits. `extra_abilities.json` (the kit) is merged into the mods folder's own file. Nothing from the game is stored in the package.
+`package.py` reads the boss' model / costume file / voice bank / move file / portrait from the maintainer's `disc0`, patches the move file
+and portrait (`tools/make_objx.py`, `tools/make_hud.py`), runs the game's own `tools/new_character.py` into a scratch mods folder (slot 35,
+`chs100`, like Feral Chaos for the menu plumbing), swaps in the boss' costume data, voice bank (`voice_p_chs100_s_hard.scd`), face strip,
+banner and talk portraits, and adds the Customization / Story / world map pictures (`charmod_avatars`). The game's own
+`charmod.py package` conversion then turns that scratch build into the installed-mod format (`dist/chaos/`):
+
+- `mod.json`: name, display name and description for *Settings > Mods*, `"enabled": true`.
+- `install/roster.txt`: one slot-less line (`* chs100 ...`): the game gives Chaos a free charId (35..63) at start and remembers it in
+  `<mods>/.slots.json`.
+- `install/menu_add/chs100/`: his menu pictures and name, merged into the shared menu packs at start.
+- `install/abilities.add`: his `chrp` / `objentry` / ability records and their names and help texts (diffed from the built `main.bin`
+  against the retail one, `built-charid 35`), merged with other mods' at start. `charmod.py package` checks that its reference merge gives
+  back the built tables byte for byte.
+- everything else (`obj/`, `voice/`, `menu/`) at its game path.
+
+So Chaos no longer owns whole copies of `main.bin`, the menu packs or the name texts, and other character mods can be on with him.
+The release zip is that folder; players install it with *Settings > Mods > Install Mod (.zip)*.
 
 **Memory budget.** An extra character makes the menu pack and `main.bin` bigger than retail, and the battle then fails to load in the
 game's main heap (`[MODELS] heap ... alloc(...) FAILED`, "Now Loading" for good) unless the model budget is raised. The runtime raises it
-only when a file in `mods/obj/` is bigger than a retail model (2,506,752 B), or with `PSPRECOMP_MODEL_BUDGET`. The installer therefore
+only when a file in `mods/obj/` is bigger than a retail model (2,506,752 B), or with `PSPRECOMP_MODEL_BUDGET`. The build therefore
 pads the manikin body `p_chs100_zako.gmo`, which no player ever uses, with zeros to 2,600,000 B, which has the same effect as
 `PSPRECOMP_MODEL_BUDGET=2600000` and needs no launch setting.
 
